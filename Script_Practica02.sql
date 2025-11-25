@@ -13,6 +13,8 @@ CREATE TABLE Producto (
 );
 GO
 
+--pequeño cambio
+
 INSERT INTO Producto (claveProducto, descProd, precio, stock) VALUES
 (10, 'Leche Entera 1L', 24.50, 150),
 (20, 'Pan de Caja Blanco', 38.00, 80),
