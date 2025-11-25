@@ -123,3 +123,157 @@ CREATE TABLE DetalleVenta (
     precio DECIMAL(10, 2)
 );
 GO
+
+
+--Apartir de aqui es la practica 3 FileGroups y Mirroring
+
+--Se debe de cambiar la direccion donde se va guardar el archivo
+
+-- 1. Creación de FileGroups
+ALTER DATABASE PuntoDeVenta ADD FILEGROUP Sales2023;
+ALTER DATABASE PuntoDeVenta ADD FILEGROUP Sales2024;
+ALTER DATABASE PuntoDeVenta ADD FILEGROUP Sales2025;
+ALTER DATABASE PuntoDeVenta ADD FILEGROUP SalesFuture; 
+
+ALTER DATABASE PuntoDeVenta
+ADD FILE (
+    NAME = Sales2023Data,
+    FILENAME = 'C:\Practica03\PUNTODEVENTA_FG_DATA\Sales2023File.ndf',
+    SIZE = 5MB,
+    MAXSIZE = UNLIMITED,
+    FILEGROWTH = 5MB
+)
+TO FILEGROUP Sales2023;
+
+ALTER DATABASE PuntoDeVenta
+ADD FILE (
+    NAME = Sales2024Data,
+    FILENAME = 'C:\Practica03\PUNTODEVENTA_FG_DATA\Sales2024File.ndf',
+    SIZE = 5MB,
+    MAXSIZE = UNLIMITED,
+    FILEGROWTH = 5MB
+)
+TO FILEGROUP Sales2024;
+
+ALTER DATABASE PuntoDeVenta
+ADD FILE (
+    NAME = Sales2025Data,
+    FILENAME = 'C:\Practica03\PUNTODEVENTA_FG_DATA\Sales2025File.ndf',
+    SIZE = 5MB,
+    MAXSIZE = UNLIMITED,
+    FILEGROWTH = 5MB
+)
+TO FILEGROUP Sales2025;
+
+ALTER DATABASE PuntoDeVenta
+ADD FILE (
+    NAME = SalesFutureData,
+    FILENAME = 'C:\Practica03\PUNTODEVENTA_FG_DATA\SalesFutureFile.ndf',
+    SIZE = 5MB,
+    MAXSIZE = UNLIMITED,
+    FILEGROWTH = 5MB
+)
+TO FILEGROUP SalesFuture;
+
+GO
+
+
+-- 2. CREACION DE PARTICIONES 
+-- 2.1 Crear función de particionamiento
+CREATE PARTITION FUNCTION fnVentaFecha (DATETIME)
+AS RANGE LEFT
+FOR VALUES (
+    '20231231', -- Límite superior para Sales2023
+    '20241231', -- Límite superior para Sales2024
+    '20251231'  -- Límite superior para Sales2025
+);
+GO
+
+-- 2.2 Crear esquema de particionamiento
+CREATE PARTITION SCHEME schVentaFecha
+AS PARTITION fnVentaFecha
+TO (
+    [PRIMARY],       -- Partición 1: Valores <='20231231' (Datos viejos/iniciales)
+    Sales2024,       -- Partición 2: Valores >'20231231' y <='20241231'
+    Sales2025,       -- Partición 3: Valores >'20241231' y <='20251231'
+    SalesFuture      -- Partición 4: Valores >'20251231' (Datos futuros)
+);
+GO
+
+-- La tabla Venta tiene una PRIMARY KEY que por defecto es un índice agrupado (CLUSERED).
+-- Debemos eliminarla o convertirla a NONCLUSTERED, y luego crear el índice clúster sobre la columna de partición.
+ALTER TABLE Venta DROP CONSTRAINT PK__Venta__077D56149E4AD0A2; -- El nombre de la PK puede variar, verifica.
+GO
+
+CREATE CLUSTERED INDEX cix_Venta_fecha
+ON dbo.Venta (fecha)
+ON schVentaFecha (fecha);
+GO
+
+-- Si aún se desea que idVenta sea la clave principal, debemos crearla como un índice no agrupado (NONCLUSTERED):
+ALTER TABLE Venta ADD CONSTRAINT PK_Venta PRIMARY KEY NONCLUSTERED (idVenta) ON [PRIMARY];
+GO
+
+-- Comprobación de la tabla particionada
+SELECT
+    t.name AS TableName,
+    i.name AS IndexName,
+    ps.name AS PartitionSchemeName
+FROM
+    sys.tables AS t
+JOIN
+    sys.indexes AS i ON t.object_id = i.object_id
+    AND i.type IN (0,1) -- 0: Heap (montón), 1: Clustered Index (índice agrupado)
+JOIN
+    sys.partition_schemes ps ON i.data_space_id = ps.data_space_id
+WHERE
+    t.name = 'Venta';
+
+
+-- Determinar los Límites de Partición
+SELECT
+    t.name AS TableName,
+    i.name AS IndexName,
+    p.partition_number,
+    f.type_desc AS PartitionFunctionType,
+    r.value AS BoundaryValue 
+FROM
+    sys.tables AS t
+JOIN
+    sys.indexes AS i ON t.object_id = i.object_id
+JOIN
+    sys.partitions AS p ON i.object_id = p.object_id AND i.index_id = p.index_id
+JOIN
+    sys.partition_schemes AS s ON i.data_space_id = s.data_space_id
+JOIN
+    sys.partition_functions AS f ON s.function_id = f.function_id
+LEFT JOIN
+    sys.partition_range_values AS r ON f.function_id = r.function_id
+    AND r.boundary_id = p.partition_number
+WHERE
+    t.name = 'Venta' AND i.type <= 1 
+ORDER BY
+    p.partition_number;
+
+
+-- Determinar la Columna de Particionamiento
+SELECT
+    t.object_id AS ObjectID,
+    t.name AS TableName,
+    c.name AS PartitioningColumnName
+FROM
+    sys.tables AS t
+JOIN
+    sys.indexes AS i ON t.object_id = i.object_id
+    AND i.type <= 1
+JOIN
+    sys.partition_schemes AS ps ON ps.data_space_id = i.data_space_id
+JOIN
+    sys.index_columns AS ic ON ic.object_id = i.object_id
+    AND ic.index_id = i.index_id
+    AND ic.partition_ordinal >= 1 
+JOIN
+    sys.columns AS c ON t.object_id = c.object_id
+    AND ic.column_id = c.column_id
+WHERE
+    t.name = 'Venta';
