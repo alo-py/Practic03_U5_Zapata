@@ -6,7 +6,7 @@ USE PuntoDeVenta;
 GO
 
 CREATE TABLE Producto (
-    claveProducto INT PRIMARY KEY, -- Esto crea un ÍNDICE AGRUPADO
+    claveProducto INT PRIMARY KEY, -- Esto crea un INDICE AGRUPADO
     descProd VARCHAR(100),
     precio DECIMAL(10, 2),
     stock INT
@@ -18,11 +18,11 @@ INSERT INTO Producto (claveProducto, descProd, precio, stock) VALUES
 (20, 'Pan de Caja Blanco', 38.00, 80),
 (30, 'Huevo Blanco 18 pzas', 45.00, 100),
 (15, 'Yogurt Fresa 1Kg', 32.70, 60),
-(40, 'Jamón de Pavo 250g', 55.00, 40),
+(40, 'Jamï¿½n de Pavo 250g', 55.00, 40),
 (50, 'Queso Manchego 400g', 89.90, 30),
-(25, 'Tortillas de Maíz 1Kg', 22.00, 120),
+(25, 'Tortillas de Maï¿½z 1Kg', 22.00, 120),
 (60, 'Refresco Cola 3L', 35.00, 200),
-(70, 'Atún en Agua 140g', 18.50, 250),
+(70, 'Atï¿½n en Agua 140g', 18.50, 250),
 (80, 'Mayonesa 390g', 29.90, 70),
 (5,  'Manzana Roja 1Kg', 42.00, 90),
 (90, 'Arroz Grano Largo 1Kg', 30.00, 110),
@@ -30,10 +30,10 @@ INSERT INTO Producto (claveProducto, descProd, precio, stock) VALUES
 (12, 'Jugo de Naranja 1L', 28.50, 50),
 (110, 'Aceite Vegetal 1L', 48.00, 60),
 (120, 'Pasta Espagueti 200g', 7.50, 300),
-(130, 'Salsa Cátsup 340g', 25.00, 80),
-(140, 'Cereal de Maíz 500g', 65.00, 55),
-(150, 'Galletas Marías 170g', 15.00, 150),
-(160, 'Café Soluble 100g', 75.00, 45);
+(130, 'Salsa Cï¿½tsup 340g', 25.00, 80),
+(140, 'Cereal de Maï¿½z 500g', 65.00, 55),
+(150, 'Galletas Marï¿½as 170g', 15.00, 150),
+(160, 'Cafï¿½ Soluble 100g', 75.00, 45);
 GO
 
 SELECT * FROM Producto;
@@ -83,7 +83,7 @@ CREATE USER ven2 FOR LOGIN ven2;
 CREATE USER ven3 FOR LOGIN ven3;
 GO
 
--- 3. Añadir los usuarios a sus respectivos roles
+-- 3. Aï¿½adir los usuarios a sus respectivos roles
 ALTER ROLE Supervisor ADD MEMBER sup1;
 ALTER ROLE Supervisor ADD MEMBER sup2;
 ALTER ROLE Supervisor ADD MEMBER sup3;
@@ -129,7 +129,7 @@ GO
 
 --Se debe de cambiar la direccion donde se va guardar el archivo
 
--- 1. Creación de FileGroups
+-- 1. Creaciï¿½n de FileGroups
 ALTER DATABASE PuntoDeVenta ADD FILEGROUP Sales2023;
 ALTER DATABASE PuntoDeVenta ADD FILEGROUP Sales2024;
 ALTER DATABASE PuntoDeVenta ADD FILEGROUP Sales2025;
@@ -179,13 +179,13 @@ GO
 
 
 -- 2. CREACION DE PARTICIONES 
--- 2.1 Crear función de particionamiento
+-- 2.1 Crear funciï¿½n de particionamiento
 CREATE PARTITION FUNCTION fnVentaFecha (DATETIME)
 AS RANGE LEFT
 FOR VALUES (
-    '20231231', -- Límite superior para Sales2023
-    '20241231', -- Límite superior para Sales2024
-    '20251231'  -- Límite superior para Sales2025
+    '20231231', -- Lï¿½mite superior para Sales2023
+    '20241231', -- Lï¿½mite superior para Sales2024
+    '20251231'  -- Lï¿½mite superior para Sales2025
 );
 GO
 
@@ -193,15 +193,15 @@ GO
 CREATE PARTITION SCHEME schVentaFecha
 AS PARTITION fnVentaFecha
 TO (
-    [PRIMARY],       -- Partición 1: Valores <='20231231' (Datos viejos/iniciales)
-    Sales2024,       -- Partición 2: Valores >'20231231' y <='20241231'
-    Sales2025,       -- Partición 3: Valores >'20241231' y <='20251231'
-    SalesFuture      -- Partición 4: Valores >'20251231' (Datos futuros)
+    [PRIMARY],       -- Particiï¿½n 1: Valores <='20231231' (Datos viejos/iniciales)
+    Sales2024,       -- Particiï¿½n 2: Valores >'20231231' y <='20241231'
+    Sales2025,       -- Particiï¿½n 3: Valores >'20241231' y <='20251231'
+    SalesFuture      -- Particiï¿½n 4: Valores >'20251231' (Datos futuros)
 );
 GO
 
--- La tabla Venta tiene una PRIMARY KEY que por defecto es un índice agrupado (CLUSERED).
--- Debemos eliminarla o convertirla a NONCLUSTERED, y luego crear el índice clúster sobre la columna de partición.
+-- La tabla Venta tiene una PRIMARY KEY que por defecto es un ï¿½ndice agrupado (CLUSERED).
+-- Debemos eliminarla o convertirla a NONCLUSTERED, y luego crear el ï¿½ndice clï¿½ster sobre la columna de particiï¿½n.
 ALTER TABLE Venta DROP CONSTRAINT PK__Venta__077D56149E4AD0A2; -- El nombre de la PK puede variar, verifica.
 GO
 
@@ -210,11 +210,11 @@ ON dbo.Venta (fecha)
 ON schVentaFecha (fecha);
 GO
 
--- Si aún se desea que idVenta sea la clave principal, debemos crearla como un índice no agrupado (NONCLUSTERED):
+-- Si aï¿½n se desea que idVenta sea la clave principal, debemos crearla como un ï¿½ndice no agrupado (NONCLUSTERED):
 ALTER TABLE Venta ADD CONSTRAINT PK_Venta PRIMARY KEY NONCLUSTERED (idVenta) ON [PRIMARY];
 GO
 
--- Comprobación de la tabla particionada
+-- Comprobaciï¿½n de la tabla particionada
 SELECT
     t.name AS TableName,
     i.name AS IndexName,
@@ -223,14 +223,14 @@ FROM
     sys.tables AS t
 JOIN
     sys.indexes AS i ON t.object_id = i.object_id
-    AND i.type IN (0,1) -- 0: Heap (montón), 1: Clustered Index (índice agrupado)
+    AND i.type IN (0,1) -- 0: Heap (montï¿½n), 1: Clustered Index (ï¿½ndice agrupado)
 JOIN
     sys.partition_schemes ps ON i.data_space_id = ps.data_space_id
 WHERE
     t.name = 'Venta';
 
 
--- Determinar los Límites de Partición
+-- Determinar los Lï¿½mites de Particiï¿½n
 SELECT
     t.name AS TableName,
     i.name AS IndexName,
@@ -277,3 +277,118 @@ JOIN
     AND ic.column_id = c.column_id
 WHERE
     t.name = 'Venta';
+
+
+-- Para el esepejeo hay que ejecutar estos comando para las dos instancias Linux de Oracle
+-- Debido a que en linux no hay esta la funcion principal de espejeo (Mirroring)
+-- Por lo que hay que usar una alternativa
+
+--*******************************
+--Instancia principal (PU5Zapata)
+--*******************************
+USE master;
+GO
+-- 1. Crear Master Key y Certificado
+-- En la instancia principal pondremos la contraseÃ±a: DonlechugasENC1$
+CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'DonlechugasENC1$';
+CREATE CERTIFICATE Cert_Node1 WITH SUBJECT = 'Certificado Nodo 1';
+GO
+
+-- 2. Crear Endpoint (El "puerto" del espejo)
+CREATE ENDPOINT [Hadr_Endpoint]
+    AS TCP (LISTENER_PORT = 5022)
+    FOR DATABASE_MIRRORING (
+        ROLE = ALL,
+        AUTHENTICATION = CERTIFICATE Cert_Node1,
+        ENCRYPTION = REQUIRED ALGORITHM AES
+    );
+ALTER ENDPOINT [Hadr_Endpoint] STATE = STARTED;
+GO
+
+-- 3. Exportar el certificado para llevarlo al otro servidor
+-- (En Linux la ruta debe ser accesible por el usuario mssql)
+BACKUP CERTIFICATE Cert_Node1
+TO FILE = '/var/opt/mssql/data/Cert_Node1.cer';
+GO
+
+-- Configuramos la confiancia (Logins y Usuarios)
+USE master;
+GO
+CREATE LOGIN Login_Node2 WITH PASSWORD = 'DonlechugasENC2$';
+CREATE USER User_Node2 FOR LOGIN Login_Node2;
+CREATE CERTIFICATE Cert_Node2
+    AUTHORIZATION User_Node2
+    FROM FILE = '/var/opt/mssql/data/Cert_Node2.cer'; -- Ruta donde pegaste el archivo
+GRANT CONNECT ON ENDPOINT::[Hadr_Endpoint] TO [Login_Node2];
+GO
+
+
+--Creamos el espejo (Availability Group)
+-- Crear el grupo de disponibilidad tipo "CLUSTERLESS" (Simula el Mirroring)
+CREATE AVAILABILITY GROUP [AG_PuntoDeVenta]
+    WITH (CLUSTER_TYPE = NONE)
+    FOR DATABASE [PuntoDeVenta]
+    REPLICA ON
+    'Nombre_Instancia_Principal' WITH ( -- Usa el nombre que devuelve: SELECT @@SERVERNAME
+        ENDPOINT_URL = 'TCP://<IP_PRIVADA_PRINCIPAL>:5022',
+        AVAILABILITY_MODE = SYNCHRONOUS_COMMIT,
+        FAILOVER_MODE = MANUAL,
+        SEEDING_MODE = AUTOMATIC -- Â¡Esto intenta sincronizar los datos automÃ¡ticamente!
+    ),
+    'Nombre_Instancia_Espejo' WITH (
+        ENDPOINT_URL = 'TCP://<IP_PRIVADA_ESPEJO>:5022',
+        AVAILABILITY_MODE = SYNCHRONOUS_COMMIT,
+        FAILOVER_MODE = MANUAL,
+        SEEDING_MODE = AUTOMATIC
+    );
+GO
+
+-- Dar permiso al grupo para crear la DB
+ALTER AVAILABILITY GROUP [AG_PuntoDeVenta] JOIN;
+GO
+
+-- **********************************
+--Instancia de espejeo (PU5Mirroring)
+-- **********************************
+USE master;
+GO
+
+--Creamos una llave de encryptacion en el master de sql
+--En la instancia de espejeo ponemos la contraseÃ±a: DonlechugasENC2$
+CREATE MASTER KEY ENCRYPTION BY PASSWORD = 'DonlechugasENC2$';
+CREATE CERTIFICATE Cert_Node2 WITH SUBJECT = 'Certificado Nodo 2';
+GO
+
+CREATE ENDPOINT [Hadr_Endpoint]
+    AS TCP (LISTENER_PORT = 5022)
+    FOR DATABASE_MIRRORING (
+        ROLE = ALL,
+        AUTHENTICATION = CERTIFICATE Cert_Node2,
+        ENCRYPTION = REQUIRED ALGORITHM AES
+    );
+ALTER ENDPOINT [Hadr_Endpoint] STATE = STARTED;
+GO
+
+BACKUP CERTIFICATE Cert_Node2
+TO FILE = '/var/opt/mssql/data/Cert_Node2.cer';
+GO
+
+-- COnfiguramos la confiancia con el principal
+USE master;
+GO
+CREATE LOGIN Login_Node1 WITH PASSWORD = 'Password_Fuerte_Node1!';
+CREATE USER User_Node1 FOR LOGIN Login_Node1;
+CREATE CERTIFICATE Cert_Node1
+    AUTHORIZATION User_Node1
+    FROM FILE = '/var/opt/mssql/data/Cert_Node1.cer';
+GRANT CONNECT ON ENDPOINT::[Hadr_Endpoint] TO [Login_Node1];
+GO
+
+--Nos unimos al grupo creado por la instancia
+-- Unirse al grupo
+ALTER AVAILABILITY GROUP [AG_PuntoDeVenta] JOIN;
+GO
+
+-- Dar permiso para que se cree la base de datos automÃ¡ticamente
+ALTER AVAILABILITY GROUP [AG_PuntoDeVenta] GRANT CREATE ANY DATABASE;
+GO
